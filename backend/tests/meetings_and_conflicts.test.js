@@ -6,6 +6,18 @@ import { setupTestDB, teardownTestDB, clearTestDB, createTestUser } from './setu
 import MentorshipRequest from '../models/MentorshipRequest.js';
 import Meeting from '../models/Meeting.js';
 
+function getNextMondayDate() {
+  const d = new Date();
+  const daysUntilMonday = (8 - d.getDay()) % 7 || 7;
+  d.setDate(d.getDate() + daysUntilMonday);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+const NEXT_MONDAY = getNextMondayDate();
+
 describe('Meeting Scheduling, Availability & Conflict Prevention Tests', () => {
   before(async () => {
     await setupTestDB();
@@ -34,7 +46,7 @@ describe('Meeting Scheduling, Availability & Conflict Prevention Tests', () => {
       .send({
         studentId: student._id.toString(),
         mentorId: mentor._id.toString(),
-        date: '2026-10-12', // Monday
+        date: NEXT_MONDAY, // Upcoming Monday
         time: '18:00',
       });
 
@@ -63,7 +75,7 @@ describe('Meeting Scheduling, Availability & Conflict Prevention Tests', () => {
       .send({
         studentId: student._id.toString(),
         mentorId: mentor._id.toString(),
-        date: '2026-10-12', // Monday
+        date: NEXT_MONDAY, // Upcoming Monday
         time: '09:00', // Outside 17:00-20:00
       });
 
@@ -85,21 +97,21 @@ describe('Meeting Scheduling, Availability & Conflict Prevention Tests', () => {
       status: 'accepted',
     });
 
-    // 2026-10-12 is Monday, 18:00 is within 17:00-20:00
+    // NEXT_MONDAY is an upcoming Monday, 18:00 is within 17:00-20:00
     const res = await request(app)
       .post('/api/meetings')
       .set('Authorization', `Bearer ${studentToken}`)
       .send({
         studentId: student._id.toString(),
         mentorId: mentor._id.toString(),
-        date: '2026-10-12',
+        date: NEXT_MONDAY,
         time: '18:00',
         mode: 'Online',
       });
 
     assert.equal(res.status, 201);
     assert.equal(res.body.meeting.status, 'scheduled');
-    assert.equal(res.body.meeting.date, '2026-10-12');
+    assert.equal(res.body.meeting.date, NEXT_MONDAY);
     assert.equal(res.body.meeting.time, '18:00');
   });
 
@@ -119,7 +131,7 @@ describe('Meeting Scheduling, Availability & Conflict Prevention Tests', () => {
     await Meeting.create({
       studentId: student2._id,
       mentorId: mentor._id,
-      date: '2026-10-12',
+      date: NEXT_MONDAY,
       time: '18:00',
       status: 'scheduled',
     });
@@ -131,7 +143,7 @@ describe('Meeting Scheduling, Availability & Conflict Prevention Tests', () => {
       .send({
         studentId: student1._id.toString(),
         mentorId: mentor._id.toString(),
-        date: '2026-10-12',
+        date: NEXT_MONDAY,
         time: '18:00',
       });
 
@@ -155,11 +167,11 @@ describe('Meeting Scheduling, Availability & Conflict Prevention Tests', () => {
     await MentorshipRequest.create({ studentId: student._id, mentorId: mentorA._id, status: 'accepted' });
     await MentorshipRequest.create({ studentId: student._id, mentorId: mentorB._id, status: 'accepted' });
 
-    // Student is already booked with Mentor A at 2026-10-12 18:00
+    // Student is already booked with Mentor A at NEXT_MONDAY 18:00
     await Meeting.create({
       studentId: student._id,
       mentorId: mentorA._id,
-      date: '2026-10-12',
+      date: NEXT_MONDAY,
       time: '18:00',
       status: 'scheduled',
     });
@@ -171,7 +183,7 @@ describe('Meeting Scheduling, Availability & Conflict Prevention Tests', () => {
       .send({
         studentId: student._id.toString(),
         mentorId: mentorB._id.toString(),
-        date: '2026-10-12',
+        date: NEXT_MONDAY,
         time: '18:00',
       });
 
@@ -193,7 +205,7 @@ describe('Meeting Scheduling, Availability & Conflict Prevention Tests', () => {
     await Meeting.create({
       studentId: student._id,
       mentorId: mentor._id,
-      date: '2026-10-12',
+      date: NEXT_MONDAY,
       time: '18:00',
       status: 'cancelled',
     });
@@ -204,7 +216,7 @@ describe('Meeting Scheduling, Availability & Conflict Prevention Tests', () => {
       .send({
         studentId: student._id.toString(),
         mentorId: mentor._id.toString(),
-        date: '2026-10-12',
+        date: NEXT_MONDAY,
         time: '18:00',
       });
 
@@ -219,7 +231,7 @@ describe('Meeting Scheduling, Availability & Conflict Prevention Tests', () => {
     const meeting = await Meeting.create({
       studentId: student._id,
       mentorId: mentor._id,
-      date: '2026-10-12',
+      date: NEXT_MONDAY,
       time: '18:00',
       status: 'scheduled',
     });
